@@ -207,11 +207,13 @@
 
     .btn {
       padding: 6px 13px;
+      min-height: 34px;
       border: none;
       border-radius: 8px;
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -533,7 +535,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      overflow: hidden;
+      overflow-y: auto;
     }
 
     /* Inline Array Editor Drawer */
@@ -729,6 +731,25 @@
       justify-content: space-between;
       gap: 6px;
       width: 100%;
+    }
+
+    .array-row.compact-row {
+      gap: 3px;
+    }
+
+    .array-row.compact-row .arr-cell {
+      height: 46px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .array-row.compact-row .arr-index {
+      font-size: 0.62rem;
+    }
+
+    .array-row.compact-row .ptr-tag {
+      font-size: 0.56rem;
+      padding: 1px 4px;
     }
 
     .arr-slot {
@@ -1114,10 +1135,6 @@
               <span class="var-val" id="vEnd" style="color:var(--danger);">-</span>
             </div>
             <div class="var-card">
-              <span class="var-name">τελος</span>
-              <span class="var-val" id="vEnd" style="color:var(--purple);">-</span>
-            </div>
-            <div class="var-card">
               <span class="var-name">μεσος</span>
               <span class="var-val" id="vMid" style="color:var(--warning);">-</span>
             </div>
@@ -1474,19 +1491,23 @@
       return tokens;
     }
 
+    function normGreek(s) {
+      return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
     function getVarValue(env, name) {
       if (Object.prototype.hasOwnProperty.call(env, name)) return env[name];
-      const low = name.toLowerCase();
+      const norm = normGreek(name);
       for (const k of Object.keys(env)) {
-        if (k.toLowerCase() === low) return env[k];
+        if (normGreek(k) === norm) return env[k];
       }
       return undefined;
     }
 
     function setVarValue(env, name, val) {
-      const low = name.toLowerCase();
+      const norm = normGreek(name);
       for (const k of Object.keys(env)) {
-        if (k.toLowerCase() === low) {
+        if (normGreek(k) === norm) {
           env[k] = val;
           return;
         }
@@ -1885,6 +1906,7 @@
       // Render Array Slots (1-based indexing for ΓΛΩΣΣΑ)
       const arrayRow = document.getElementById('arrayRow');
       arrayRow.innerHTML = '';
+      arrayRow.classList.toggle('compact-row', arr.length > 11);
       arr.forEach((val, idx) => {
         const slot = document.createElement('div');
         slot.className = 'arr-slot in-range';
@@ -2357,7 +2379,7 @@
       document.getElementById('vStart').textContent = st.start;
       document.getElementById('vEnd').textContent = st.end;
       document.getElementById('vMid').textContent = st.mid !== null ? st.mid : '-';
-      document.getElementById('vMidVal').textContent = st.mid !== null ? arr[st.mid - 1] : '-';
+      document.getElementById('vMidVal').textContent = (st.mid !== null && st.mid >= 1 && st.mid <= arr.length) ? arr[st.mid - 1] : '-';
       document.getElementById('vFound').textContent = st.found ? 'ΑΛΗΘΗΣ' : 'ΨΕΥΔΗΣ';
       const remain = st.found ? 1 : Math.max(0, st.end - st.start + 1);
       document.getElementById('vRemain').textContent = String(remain);
@@ -2369,6 +2391,10 @@
         if (b) b.style.display = 'none';
       });
       st.lines.forEach(item => setLineState(item.id, item.cls, item.badge));
+      if (st.lines.length > 0) {
+        const firstLine = document.getElementById(st.lines[0].id);
+        if (firstLine) firstLine.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
 
       // Update Array Cells & Pointers (1-based)
       arr.forEach((_, i) => {
